@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COSMOS – Marte realistico</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#160b08;font-family:Arial,sans-serif;color:#fff}
+#view{position:fixed;inset:0}canvas{display:block}
+#info{position:fixed;left:18px;top:18px;max-width:310px;padding:15px 17px;background:#1a100dcc;border:1px solid #ffffff35;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0005}
+h1{font-size:21px;margin:0 0 7px}p{font-size:13px;line-height:1.5;margin:0;color:#f0d9ce}
+#help{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#170d0bd9;padding:10px 15px;border-radius:10px;font-size:12px;text-align:center;max-width:90vw}
+button{margin-top:11px;background:#c65d36;color:white;border:0;border-radius:7px;padding:9px 13px;font-weight:bold}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#170b08;font-size:17px}
+</style></head>
+<body>
+<div id="view"></div>
+<div id="info"><h1>Marte – COSMOS</h1><p>Un paesaggio marziano più immersivo: pianure rossastre, rocce, crateri, montagne lontane e atmosfera polverosa. Trascina per guardarti intorno e usa W A S D per esplorare.</p><button id="reset">Torna al punto iniziale</button></div>
+<div id="help">W A S D: cammina · Mouse: guarda intorno · Shift: cammina più velocemente</div>
+<div id="loading">Sto preparando il paesaggio marziano…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=> {
+const loading=document.getElementById('loading');
+if(!window.THREE){loading.textContent='Grafica 3D non disponibile: controlla la connessione e ricarica.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb96c50);scene.fog=new THREE.FogExp2(0xb96c50,.0085);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
+camera.position.set(0,2.1,13);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+document.getElementById('view').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffd5bd,0x38201a,1.05));
+const sunlight=new THREE.DirectionalLight(0xffd0ad,2.25);sunlight.position.set(-35,45,20);sunlight.castShadow=true;sunlight.shadow.mapSize.set(2048,2048);sunlight.shadow.camera.left=-55;sunlight.shadow.camera.right=55;sunlight.shadow.camera.top=55;sunlight.shadow.camera.bottom=-55;scene.add(sunlight);
+// Procedural dusty ground texture
+const c=document.createElement('canvas');c.width=512;c.height=512;const cx=c.getContext('2d');
+cx.fillStyle='#9b4a32';cx.fillRect(0,0,512,512);
+for(let i=0;i<18000;i++){let x=Math.random()*512,y=Math.random()*512,r=Math.random()*2.2;cx.fillStyle=Math.random()>.5?'rgba(54,24,17,.12)':'rgba(255,174,119,.10)';cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();}
+const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.anisotropy=8;
+function height(x,z){return .28*Math.sin(x*.17)*Math.cos(z*.13)+.18*Math.sin((x+z)*.31)+.12*Math.cos(z*.42+x*.09);}
+const geo=new THREE.PlaneGeometry(360,360,220,220);const p=geo.attributes.position;
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i);p.setZ(i,height(x,z));}geo.computeVertexNormals();
+const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,color:0xd08a67,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// Distant layered mesas and rugged mountains
+for(let layer=0;layer<3;layer++){
+ const mat=new THREE.MeshStandardMaterial({color:[0x713b30,0x824536,0x98513c][layer],roughness:1});
+ for(let i=0;i<22;i++){
+  const h=10+Math.random()*22,w=8+Math.random()*15;
+  const m=new THREE.Mesh(new THREE.ConeGeometry(w,h,7,3),mat);
+  m.position.set((Math.random()-.5)*230,h*.38-1,-65-layer*27-Math.random()*24);
+  m.rotation.y=Math.random()*Math.PI;m.scale.z=.55+Math.random()*.5;m.castShadow=true;scene.add(m);
+ }
+}
+// Rock clusters
+const rockMats=[0x563027,0x70402f,0x8c4a34,0x3f2923].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+for(let i=0;i<260;i++){
+ const r=.18+Math.random()*1.25;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,1),rockMats[Math.floor(Math.random()*rockMats.length)]);
+ rock.position.set((Math.random()-.5)*125,r*.35+height((Math.random()-.5)*125,(Math.random()-.5)*125), (Math.random()-.5)*125);
+ rock.scale.set(.7+Math.random()*1.4,.35+Math.random()*.7,.7+Math.random()*1.4);
+ rock.rotation.set(Math.random()*2,Math.random()*3,Math.random()*2);rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
+}
+// Crater rim and dark bowl in the middle distance
+const craterGroup=new THREE.Group();craterGroup.position.set(17,-.05,-31);craterGroup.rotation.x=-Math.PI/2;scene.add(craterGroup);
+const rim=new THREE.Mesh(new THREE.RingGeometry(5.2,8.5,72,5),new THREE.MeshStandardMaterial({color:0x87402d,roughness:1,side:THREE.DoubleSide}));
+rim.rotation.x=0;rim.position.z=.04;craterGroup.add(rim);
+const bowl=new THREE.Mesh(new THREE.CircleGeometry(5.2,72),new THREE.MeshStandardMaterial({color:0x48271f,roughness:1,side:THREE.DoubleSide}));
+bowl.position.z=.03;craterGroup.add(bowl);
+// Sun through dusty haze
+const sun=new THREE.Mesh(new THREE.SphereGeometry(3.1,32,24),new THREE.MeshBasicMaterial({color:0xffd5ad}));sun.position.set(-54,32,-145);scene.add(sun);
+const glow=new THREE.Mesh(new THREE.SphereGeometry(5.2,24,16),new THREE.MeshBasicMaterial({color:0xe9a17c,transparent:true,opacity:.14,depthWrite:false}));glow.position.copy(sun.position);scene.add(glow);
+let yaw=0,pitch=0,drag=false,lastX=0,lastY=0;const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);
+renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.004;pitch-=(e.clientY-lastY)*.003;pitch=Math.max(-.65,Math.min(.65,pitch));lastX=e.clientX;lastY=e.clientY});
+function reset(){camera.position.set(0,2.1,13);yaw=0;pitch=0}document.getElementById('reset').onclick=reset;
+function animate(){requestAnimationFrame(animate);const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),s=keys.shift?.24:.10;
+if(keys.w||keys.arrowup)camera.position.addScaledVector(f,s);if(keys.s||keys.arrowdown)camera.position.addScaledVector(f,-s);if(keys.a||keys.arrowleft)camera.position.addScaledVector(r,-s);if(keys.d||keys.arrowright)camera.position.addScaledVector(r,s);
+camera.position.y=2.1+height(camera.position.x,camera.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+loading.style.display='none';animate();
+})();
+</script></body></html>
