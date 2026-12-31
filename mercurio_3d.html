@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSMOS - Esplorazione di Mercurio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#050505;color:white;font-family:Arial,sans-serif}
+#info{
+position:absolute;top:20px;left:20px;
+background:rgba(0,0,0,.65);padding:16px;
+border:1px solid #a99a88;border-radius:10px;
+max-width:290px;line-height:1.5
+}
+#info h2{margin:0 0 8px;color:#d9c2a8}
+#help{font-size:13px;color:#ddd}
+#start{
+position:absolute;inset:0;display:flex;align-items:center;
+justify-content:center;background:rgba(0,0,0,.75);
+flex-direction:column;text-align:center;padding:25px
+}
+button{padding:15px 25px;background:#a98c70;color:white;
+border:0;border-radius:8px;font-size:17px;cursor:pointer}
+#crosshair{position:absolute;top:50%;left:50%;width:5px;height:5px;
+background:white;border-radius:50%;transform:translate(-50%,-50%)}
+#status{position:absolute;bottom:18px;left:20px;color:#ddd;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="info">
+<h2>MERCURIO</h2>
+<strong>Esplorazione in prima persona</strong>
+<div id="help">
+W A S D: cammina<br>
+Mouse: guarda intorno<br>
+Spazio: salto<br>
+ESC: libera il mouse
+</div>
+</div>
+
+<div id="crosshair"></div>
+<div id="status">COSMOS | Missione di esplorazione</div>
+
+<div id="start">
+<h1>Benvenuto su Mercurio</h1>
+<p>Preparati a esplorare la superficie del pianeta più vicino al Sole.</p>
+<p>Usa WASD per camminare e il mouse per guardarti intorno.</p>
+<button id="play">INIZIA L'ESPLORAZIONE</button>
+</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {PointerLockControls} from 'three/addons/controls/PointerLockControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030303);
+scene.fog = new THREE.Fog(0x030303, 100, 260);
+
+const camera = new THREE.PerspectiveCamera(
+ 75, window.innerWidth/window.innerHeight, 0.1, 1000
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const controls = new PointerLockControls(camera,document.body);
+
+const R = 60;
+const playerHeight = 1.7;
+let position = new THREE.Vector3(0,R+playerHeight,0);
+let up = new THREE.Vector3(0,1,0);
+let verticalSpeed = 0;
+const keys = {};
+
+camera.position.copy(position);
+camera.up.copy(up);
+camera.lookAt(new THREE.Vector3(0,R+playerHeight,-10));
+
+scene.add(new THREE.AmbientLight(0xffffff,0.28));
+
+const sunLight = new THREE.DirectionalLight(0xffe0bd,2.4);
+sunLight.position.set(120,100,80);
+scene.add(sunLight);
+
+// Texture procedurale della superficie
+const canvas = document.createElement('canvas');
+canvas.width=2048;
+canvas.height=1024;
+const ctx=canvas.getContext('2d');
+
+ctx.fillStyle='#817568';
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+for(let i=0;i<18000;i++){
+ const x=Math.random()*canvas.width;
+ const y=Math.random()*canvas.height;
+ const r=Math.random()*18+2;
+ const shade=Math.floor(75+Math.random()*100);
+ ctx.fillStyle=`rgba(${shade},${shade-8},${shade-17},${Math.random()*.55})`;
+ ctx.beginPath();
+ ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fill();
+}
+
+// Crateri di varie dimensioni
+for(let i=0;i<950;i++){
+ const x=Math.random()*canvas.width;
+ const y=Math.random()*canvas.height;
+ const r=Math.random()*35+5;
+
+ const gradient=ctx.createRadialGradient(x-r*.2,y-r*.2,r*.1,x,y,r);
+ gradient.addColorStop(0,'#403a35');
+ gradient.addColorStop(.55,'#62584e');
+ gradient.addColorStop(.78,'#b1a08b');
+ gradient.addColorStop(1,'#716457');
+
+ ctx.fillStyle=gradient;
+ ctx.beginPath();
+ ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.strokeStyle='rgba(220,205,185,.24)';
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.arc(x,y,r*.88,0,Math.PI*2);
+ ctx.stroke();
+}
+
+const texture=new THREE.CanvasTexture(canvas);
+texture.colorSpace=THREE.SRGBColorSpace;
+
+const planetGeometry=new THREE.SphereGeometry(R,160,120);
+const planetMaterial=new THREE.MeshStandardMaterial({
+ map:texture,
+ roughness:1,
+ metalness:0
+});
+const planet=new THREE.Mesh(planetGeometry,planetMaterial);
+scene.add(planet);
+
+// Crateri visibili anche in rilievo
+const craterMaterial=new THREE.MeshStandardMaterial({
+ color:0x51483f,roughness:1
+});
+
+for(let i=0;i<150;i++){
+ const theta=Math.random()*Math.PI*2;
+ const phi=Math.acos(2*Math.random()-1);
+ const x=R*Math.sin(phi)*Math.cos(theta);
+ const y=R*Math.cos(phi);
+ const z=R*Math.sin(phi)*Math.sin(theta);
+
+ const crater=new THREE.Mesh(
+  new THREE.CylinderGeometry(
+   Math.random()*1.5+0.5,
+   Math.random()*2+1,
+   0.25,24,1,true
+  ),
+  craterMaterial
+ );
+
+ crater.position.set(x,y,z);
+ crater.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),
+  new THREE.Vector3(x,y,z).normalize()
+ );
+ scene.add(crater);
+}
+
+// Stelle nello spazio
+const starGeometry=new THREE.BufferGeometry();
+const starPositions=[];
+for(let i=0;i<3500;i++){
+ const v=new THREE.Vector3(
+  (Math.random()-.5)*1000,
+  (Math.random()-.5)*1000,
+  (Math.random()-.5)*1000
+ ).normalize().multiplyScalar(400);
+ starPositions.push(v.x,v.y,v.z);
+}
+starGeometry.setAttribute(
+ 'position',new THREE.Float32BufferAttribute(starPositions,3)
+);
+const stars=new THREE.Points(
+ starGeometry,
+ new THREE.PointsMaterial({color:0xffffff,size:0.8})
+);
+scene.add(stars);
+
+// Sole lontano
+const sun=new THREE.Mesh(
+ new THREE.SphereGeometry(12,48,48),
+ new THREE.MeshBasicMaterial({color:0xffc16b})
+);
+sun.position.set(180,100,-250);
+scene.add(sun);
+
+// Controlli
+window.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(e.code==='Space' && Math.abs(verticalSpeed)<0.01){
+  verticalSpeed=5;
+ }
+});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+
+document.getElementById('play').addEventListener('click',()=>{
+ controls.lock();
+});
+
+controls.addEventListener('lock',()=>{
+ document.getElementById('start').style.display='none';
+});
+controls.addEventListener('unlock',()=>{
+ document.getElementById('start').style.display='flex';
+});
+
+const clock=new THREE.Clock();
+const previousUp=new THREE.Vector3(0,1,0);
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),0.05);
+
+ if(controls.isLocked){
+
+  // Orientamento locale rispetto alla superficie sferica
+  const radial=position.clone().normalize();
+  const rotation=new THREE.Quaternion()
+   .setFromUnitVectors(previousUp,radial);
+  camera.quaternion.premultiply(rotation);
+  previousUp.copy(radial);
+  camera.up.copy(radial);
+
+  // Movimento tangenziale sulla superficie
+  const forward=new THREE.Vector3();
+  camera.getWorldDirection(forward);
+  forward.projectOnPlane(radial).normalize();
+
+  const right=new THREE.Vector3()
+   .crossVectors(forward,radial).normalize();
+
+  const movement=new THREE.Vector3();
+
+  if(keys.KeyW) movement.add(forward);
+  if(keys.KeyS) movement.sub(forward);
+  if(keys.KeyD) movement.add(right);
+  if(keys.KeyA) movement.sub(right);
+
+  if(movement.length()>0){
+   movement.normalize().multiplyScalar(9*dt);
+   position.add(movement);
+   position.normalize().multiplyScalar(R+playerHeight);
+  }
+
+  // Gravità e salto
+  verticalSpeed-=9.8*dt;
+  const height=position.length()-(R+playerHeight);
+  position.add(radial.clone().multiplyScalar(verticalSpeed*dt));
+
+  if(position.length()<R+playerHeight){
+   position.normalize().multiplyScalar(R+playerHeight);
+   verticalSpeed=0;
+  }
+
+  camera.position.copy(position);
+ }
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth,window.innerHeight);
+});
+</script>
+</body>
+</html>
