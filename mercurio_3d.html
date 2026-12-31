@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>COSMOS – Mercurio realistico</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#272522;font-family:Arial,sans-serif;color:#fff}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#39352f;font-family:Arial,sans-serif;color:#fff}
 #view{position:fixed;inset:0}canvas{display:block}
 #info{position:fixed;left:18px;top:18px;max-width:310px;padding:15px 17px;background:#171615dd;border:1px solid #ffffff35;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 30px #0005}
 h1{font-size:21px;margin:0 0 7px}
-p{font-size:13px;line-height:1.5;margin:0;color:#e0d9d0}
+p{font-size:13px;line-height:1.5;margin:0;color:#e5ded4}
 #help{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#171615d9;padding:10px 15px;border-radius:10px;font-size:12px;text-align:center;max-width:90vw}
-button{margin-top:11px;background:#887c6d;color:white;border:0;border-radius:7px;padding:9px 13px;font-weight:bold;cursor:pointer}
+button{margin-top:11px;background:#81776a;color:white;border:0;border-radius:7px;padding:9px 13px;font-weight:bold;cursor:pointer}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#171615;font-size:17px}
 </style>
 </head>
@@ -20,7 +20,7 @@ button{margin-top:11px;background:#887c6d;color:white;border:0;border-radius:7px
 <div id="view"></div>
 <div id="info">
 <h1>Mercurio – COSMOS</h1>
-<p>Esplora la superficie del pianeta più vicino al Sole: vaste pianure rocciose, crateri da impatto, massi e rilievi antichissimi. Trascina il mouse per guardarti intorno e usa i comandi per camminare.</p>
+<p>Esplora la superficie di Mercurio: immense pianure grigie, antichi crateri da impatto, massi, scarpate e montagne lontane. Un mondo roccioso modellato da miliardi di anni di impatti.</p>
 <button id="reset">Torna al punto iniziale</button>
 </div>
 <div id="help">Frecce / W A S D: cammina · Mouse: guarda intorno · Shift: cammina più velocemente</div>
@@ -30,13 +30,16 @@ button{margin-top:11px;background:#887c6d;color:white;border:0;border-radius:7px
 <script>
 (()=>{
 const loading=document.getElementById('loading');
-if(!window.THREE){loading.textContent='Grafica 3D non disponibile: controlla la connessione e ricarica.';return;}
+if(!window.THREE){
+loading.textContent='Grafica 3D non disponibile: controlla la connessione e ricarica.';
+return;
+}
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x77716a);
-scene.fog=new THREE.FogExp2(0x77716a,.0075);
+scene.background=new THREE.Color(0x88847e);
+scene.fog=new THREE.FogExp2(0x88847e,.0085);
 
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,600);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,500);
 camera.position.set(0,2.1,13);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -46,12 +49,12 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.2;
+renderer.toneMappingExposure=1.15;
 document.getElementById('view').appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xe4ded3,0x292521,1.05));
 
-const sunlight=new THREE.DirectionalLight(0xffe6c6,2.6);
+const sunlight=new THREE.DirectionalLight(0xffe6c6,2.5);
 sunlight.position.set(-35,45,20);
 sunlight.castShadow=true;
 sunlight.shadow.mapSize.set(2048,2048);
@@ -61,30 +64,29 @@ sunlight.shadow.camera.top=55;
 sunlight.shadow.camera.bottom=-55;
 scene.add(sunlight);
 
-// Texture rocciosa di Mercurio
+// Texture della superficie di Mercurio
 const c=document.createElement('canvas');
-c.width=1024;c.height=1024;
+c.width=512;c.height=512;
 const cx=c.getContext('2d');
-cx.fillStyle='#777067';
-cx.fillRect(0,0,1024,1024);
+cx.fillStyle='#77736d';
+cx.fillRect(0,0,512,512);
 
-for(let i=0;i<30000;i++){
-let x=Math.random()*1024,y=Math.random()*1024;
-let r=Math.random()*3+.3;
-let shade=Math.floor(65+Math.random()*100);
-cx.fillStyle=`rgba(${shade},${shade-5},${shade-12},${Math.random()*.4})`;
+for(let i=0;i<18000;i++){
+let x=Math.random()*512,y=Math.random()*512,r=Math.random()*2.2;
+cx.fillStyle=Math.random()>.5
+?'rgba(40,38,35,.16)'
+:'rgba(220,210,195,.12)';
 cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();
 }
 
-// Piccoli crateri nella texture
-for(let i=0;i<450;i++){
-let x=Math.random()*1024,y=Math.random()*1024;
-let r=2+Math.random()*17;
+for(let i=0;i<320;i++){
+let x=Math.random()*512,y=Math.random()*512;
+let r=3+Math.random()*13;
 let g=cx.createRadialGradient(x-r*.2,y-r*.2,1,x,y,r);
-g.addColorStop(0,'#383531');
-g.addColorStop(.65,'#625c54');
-g.addColorStop(.85,'#aaa196');
-g.addColorStop(1,'#686158');
+g.addColorStop(0,'#45423e');
+g.addColorStop(.65,'#68635c');
+g.addColorStop(.85,'#aaa398');
+g.addColorStop(1,'#716b63');
 cx.fillStyle=g;
 cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();
 }
@@ -95,14 +97,14 @@ tex.repeat.set(18,18);
 tex.anisotropy=8;
 
 function height(x,z){
-return .42*Math.sin(x*.16)*Math.cos(z*.13)
-+.28*Math.sin((x+z)*.27)
-+.18*Math.cos(z*.39+x*.11)
-+.10*Math.sin(x*.8+z*.5);
+return .28*Math.sin(x*.17)*Math.cos(z*.13)
++.18*Math.sin((x+z)*.31)
++.12*Math.cos(z*.42+x*.09)
++.08*Math.sin(x*.7+z*.6);
 }
 
 // Terreno irregolare
-const geo=new THREE.PlaneGeometry(360,360,240,240);
+const geo=new THREE.PlaneGeometry(360,360,220,220);
 const p=geo.attributes.position;
 for(let i=0;i<p.count;i++){
 const x=p.getX(i),z=p.getY(i);
@@ -112,7 +114,9 @@ geo.computeVertexNormals();
 
 const ground=new THREE.Mesh(
 geo,
-new THREE.MeshStandardMaterial({map:tex,color:0xb1a99d,roughness:1})
+new THREE.MeshStandardMaterial({
+map:tex,color:0xb0aaa0,roughness:1
+})
 );
 ground.rotation.x=-Math.PI/2;
 ground.position.y=-.12;
@@ -122,93 +126,121 @@ scene.add(ground);
 // Montagne e rilievi lontani
 for(let layer=0;layer<3;layer++){
 const mat=new THREE.MeshStandardMaterial({
-color:[0x504b45,0x625c53,0x777066][layer],roughness:1
+color:[0x504b45,0x625c53,0x777066][layer],
+roughness:1
 });
-for(let i=0;i<28;i++){
-const h=9+Math.random()*25,w=7+Math.random()*18;
-const m=new THREE.Mesh(new THREE.ConeGeometry(w,h,7,3),mat);
-m.position.set((Math.random()-.5)*250,h*.38-1,-65-layer*30-Math.random()*25);
+for(let i=0;i<22;i++){
+const h=10+Math.random()*22;
+const w=8+Math.random()*15;
+const m=new THREE.Mesh(
+new THREE.ConeGeometry(w,h,7,3),mat
+);
+m.position.set(
+(Math.random()-.5)*230,
+h*.38-1,
+-65-layer*27-Math.random()*24
+);
 m.rotation.y=Math.random()*Math.PI;
-m.scale.z=.55+Math.random()*.6;
-m.castShadow=true;scene.add(m);
+m.scale.z=.55+Math.random()*.5;
+m.castShadow=true;
+scene.add(m);
 }
 }
 
-// Rocce e massi
-const rockMats=[0x49443e,0x655e54,0x827a6e,0x393631,0x9a9082]
-.map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+// Massi e rocce
+const rockMats=[
+0x49443e,0x655e54,0x827a6e,0x393631
+].map(color=>new THREE.MeshStandardMaterial({
+color,roughness:1
+}));
 
-for(let i=0;i<420;i++){
-const r=.2+Math.random()*1.7;
-const x=(Math.random()-.5)*145;
-const z=(Math.random()-.5)*145;
+for(let i=0;i<260;i++){
+const r=.18+Math.random()*1.25;
+const x=(Math.random()-.5)*125;
+const z=(Math.random()-.5)*125;
 const rock=new THREE.Mesh(
 new THREE.DodecahedronGeometry(r,1),
 rockMats[Math.floor(Math.random()*rockMats.length)]
 );
 rock.position.set(x,r*.35+height(x,z),z);
-rock.scale.set(.7+Math.random()*1.5,.35+Math.random()*.8,.7+Math.random()*1.5);
-rock.rotation.set(Math.random()*2,Math.random()*3,Math.random()*2);
-rock.castShadow=true;rock.receiveShadow=true;
+rock.scale.set(
+.7+Math.random()*1.4,
+.35+Math.random()*.7,
+.7+Math.random()*1.4
+);
+rock.rotation.set(
+Math.random()*2,Math.random()*3,Math.random()*2
+);
+rock.castShadow=true;
+rock.receiveShadow=true;
 scene.add(rock);
-}
-
-// Grandi crateri sul terreno
-for(let i=0;i<22;i++){
-const x=(Math.random()-.5)*190;
-const z=-15-Math.random()*155;
-const radius=3+Math.random()*7;
-const y=height(x,z);
-
-const group=new THREE.Group();
-group.position.set(x,y+.025,z);
-group.rotation.x=-Math.PI/2;
-scene.add(group);
-
-const rim=new THREE.Mesh(
-new THREE.RingGeometry(radius*.65,radius,64,5),
-new THREE.MeshStandardMaterial({color:0x9a9184,roughness:1,side:THREE.DoubleSide})
-);
-group.add(rim);
-
-const bowl=new THREE.Mesh(
-new THREE.CircleGeometry(radius*.65,64),
-new THREE.MeshStandardMaterial({color:0x403c37,roughness:1,side:THREE.DoubleSide})
-);
-bowl.position.z=.015;
-group.add(bowl);
 }
 
 // Grande cratere in lontananza
 const craterGroup=new THREE.Group();
-craterGroup.position.set(18,height(18,-35),-35);
+craterGroup.position.set(17,-.05,-31);
 craterGroup.rotation.x=-Math.PI/2;
 scene.add(craterGroup);
 
-const bigRim=new THREE.Mesh(
-new THREE.RingGeometry(7,12,96,6),
-new THREE.MeshStandardMaterial({color:0xaaa092,roughness:1,side:THREE.DoubleSide})
+const rim=new THREE.Mesh(
+new THREE.RingGeometry(5.2,8.5,72,5),
+new THREE.MeshStandardMaterial({
+color:0x9b9388,roughness:1,side:THREE.DoubleSide
+})
 );
-craterGroup.add(bigRim);
+rim.position.z=.04;
+craterGroup.add(rim);
 
-const bigBowl=new THREE.Mesh(
-new THREE.CircleGeometry(7,96),
-new THREE.MeshStandardMaterial({color:0x38342f,roughness:1,side:THREE.DoubleSide})
+const bowl=new THREE.Mesh(
+new THREE.CircleGeometry(5.2,72),
+new THREE.MeshStandardMaterial({
+color:0x403c37,roughness:1,side:THREE.DoubleSide
+})
 );
-bigBowl.position.z=.025;
-craterGroup.add(bigBowl);
+bowl.position.z=.03;
+craterGroup.add(bowl);
+
+// Crateri più piccoli sul paesaggio
+for(let i=0;i<16;i++){
+const x=(Math.random()-.5)*100;
+const z=-15-Math.random()*100;
+const size=2+Math.random()*3;
+const group=new THREE.Group();
+group.position.set(x,height(x,z),z);
+group.rotation.x=-Math.PI/2;
+scene.add(group);
+
+const edge=new THREE.Mesh(
+new THREE.RingGeometry(size*.65,size,48,3),
+new THREE.MeshStandardMaterial({
+color:0xaaa196,roughness:1,side:THREE.DoubleSide
+})
+);
+group.add(edge);
+
+const center=new THREE.Mesh(
+new THREE.CircleGeometry(size*.65,48),
+new THREE.MeshStandardMaterial({
+color:0x48443e,roughness:1,side:THREE.DoubleSide
+})
+);
+center.position.z=.02;
+group.add(center);
+}
 
 // Sole intenso nel cielo
 const sun=new THREE.Mesh(
-new THREE.SphereGeometry(4.5,40,32),
-new THREE.MeshBasicMaterial({color:0xffe0a1})
+new THREE.SphereGeometry(3.1,32,24),
+new THREE.MeshBasicMaterial({color:0xffe0ae})
 );
-sun.position.set(-54,38,-145);
+sun.position.set(-54,32,-145);
 scene.add(sun);
 
 const glow=new THREE.Mesh(
-new THREE.SphereGeometry(7,32,24),
-new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.13,depthWrite:false})
+new THREE.SphereGeometry(5.2,24,16),
+new THREE.MeshBasicMaterial({
+color:0xe9c69d,transparent:true,opacity:.14,depthWrite:false
+})
 );
 glow.position.copy(sun.position);
 scene.add(glow);
@@ -224,18 +256,29 @@ const v=new THREE.Vector3(
 ).normalize().multiplyScalar(400);
 starPositions.push(v.x,v.y,v.z);
 }
-starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
-scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xffffff,size:1.1})));
+starGeometry.setAttribute(
+'position',new THREE.Float32BufferAttribute(starPositions,3)
+);
+scene.add(new THREE.Points(
+starGeometry,
+new THREE.PointsMaterial({color:0xffffff,size:1.1})
+));
 
-// Controlli come Marte
+// Comandi di esplorazione come Marte
 let yaw=0,pitch=0,drag=false,lastX=0,lastY=0;
 const keys={};
 
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{
+keys[e.key.toLowerCase()]=true;
+});
+addEventListener('keyup',e=>{
+keys[e.key.toLowerCase()]=false;
+});
 
 renderer.domElement.addEventListener('pointerdown',e=>{
-drag=true;lastX=e.clientX;lastY=e.clientY;
+drag=true;
+lastX=e.clientX;
+lastY=e.clientY;
 renderer.domElement.setPointerCapture(e.pointerId);
 });
 renderer.domElement.addEventListener('pointerup',()=>drag=false);
@@ -246,12 +289,14 @@ if(!drag)return;
 yaw-=(e.clientX-lastX)*.004;
 pitch-=(e.clientY-lastY)*.003;
 pitch=Math.max(-.65,Math.min(.65,pitch));
-lastX=e.clientX;lastY=e.clientY;
+lastX=e.clientX;
+lastY=e.clientY;
 });
 
 function reset(){
 camera.position.set(0,2.1,13);
-yaw=0;pitch=0;
+yaw=0;
+pitch=0;
 }
 document.getElementById('reset').onclick=reset;
 
@@ -260,14 +305,16 @@ requestAnimationFrame(animate);
 
 const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
 const r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-const s=keys.shift?.24:.10;
+const s=keys.shift ? .24 : .10;
 
 if(keys.w||keys.arrowup)camera.position.addScaledVector(f,s);
 if(keys.s||keys.arrowdown)camera.position.addScaledVector(f,-s);
 if(keys.a||keys.arrowleft)camera.position.addScaledVector(r,-s);
 if(keys.d||keys.arrowright)camera.position.addScaledVector(r,s);
 
-camera.position.y=2.1+height(camera.position.x,camera.position.z);
+camera.position.y=2.1+height(
+camera.position.x,camera.position.z
+);
 camera.rotation.order='YXZ';
 camera.rotation.y=yaw;
 camera.rotation.x=pitch;
