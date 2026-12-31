@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSMOS - Missione Finale</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: white;
+  background:
+    radial-gradient(circle at 20% 20%, #263b70 0%, transparent 35%),
+    radial-gradient(circle at 80% 80%, #351b62 0%, transparent 35%),
+    #050817;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 22px;
+}
+
+.container {
+  width: 100%;
+  max-width: 720px;
+  padding: 35px;
+  border: 1px solid rgba(130, 170, 255, 0.35);
+  border-radius: 22px;
+  background: rgba(12, 20, 45, 0.94);
+  box-shadow: 0 0 35px rgba(55, 110, 255, 0.18);
+}
+
+.tag {
+  color: #77baff;
+  letter-spacing: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+
+h1 {
+  text-align: center;
+  font-size: 34px;
+  margin: 15px 0;
+}
+
+.subtitle {
+  text-align: center;
+  color: #bdc9e6;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+
+button {
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 20px;
+  transition: 0.2s;
+}
+
+.start-btn, .next-btn, .restart-btn {
+  display: block;
+  width: 100%;
+  color: white;
+  background: linear-gradient(90deg, #2769e8, #854cf5);
+  margin-top: 25px;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  color: #aebfe2;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.progress-bar {
+  height: 8px;
+  background: #263453;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.progress {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #36b8ff, #9b64ff);
+  transition: width 0.3s;
+}
+
+.question {
+  font-size: 22px;
+  line-height: 1.4;
+  margin-bottom: 22px;
+}
+
+.answers {
+  display: grid;
+  gap: 12px;
+}
+
+.answer {
+  width: 100%;
+  text-align: left;
+  color: white;
+  background: #182746;
+  border: 1px solid #344c78;
+}
+
+.answer:hover {
+  background: #263d68;
+}
+
+.answer.correct {
+  background: #17613e;
+  border-color: #3bd58b;
+}
+
+.answer.wrong {
+  background: #762d3b;
+  border-color: #ff7185;
+}
+
+.answer:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.feedback {
+  margin-top: 18px;
+  color: #d3ddf5;
+  line-height: 1.5;
+  min-height: 24px;
+}
+
+.result {
+  text-align: center;
+}
+
+.score {
+  font-size: 58px;
+  font-weight: bold;
+  color: #8fc5ff;
+  margin: 20px 0;
+}
+
+.result p {
+  color: #c5d0e9;
+  line-height: 1.6;
+}
+
+.hidden {
+  display: none;
+}
+
+@media (max-width: 500px) {
+  .container {
+    padding: 24px 18px;
+  }
+
+  h1 {
+    font-size: 27px;
+  }
+
+  .question {
+    font-size: 19px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <section id="intro">
+    <div class="tag">COSMOS • ESPLORAZIONE SPAZIALE</div>
+    <h1>MISSIONE FINALE</h1>
+    <p class="subtitle">
+      Quanto conosci il Sistema Solare?<br>
+      Mettiti alla prova con 10 domande e completa la tua missione!
+    </p>
+    <button class="start-btn" onclick="startQuiz()">
+      INIZIA LA MISSIONE 🚀
+    </button>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="progress-info">
+      <span id="question-number">Domanda 1 di 10</span>
+      <span id="score-label">Punteggio: 0</span>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <h2 class="question" id="question"></h2>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <button class="next-btn hidden" id="next-btn" onclick="nextQuestion()">
+      PROSSIMA DOMANDA →
+    </button>
+  </section>
+
+  <section id="result" class="result hidden">
+    <div class="tag">MISSIONE COMPLETATA</div>
+    <h1 id="result-title">Complimenti!</h1>
+    <div class="score" id="final-score"></div>
+    <p id="result-message"></p>
+    <button class="restart-btn" onclick="startQuiz()">
+      RIPROVA LA MISSIONE ↻
+    </button>
+  </section>
+
+</div>
+
+<script>
+const questions = [
+  {
+    question: "Qual è la stella al centro del Sistema Solare?",
+    answers: ["Sirio", "Il Sole", "Proxima Centauri", "Vega"],
+    correct: 1,
+    explanation: "Il Sole è la stella al centro del nostro Sistema Solare."
+  },
+  {
+    question: "Qual è il pianeta più vicino al Sole?",
+    answers: ["Venere", "Terra", "Mercurio", "Marte"],
+    correct: 2,
+    explanation: "Mercurio è il pianeta più vicino al Sole."
+  },
+  {
+    question: "Qual è il pianeta più grande del Sistema Solare?",
+    answers: ["Saturno", "Giove", "Nettuno", "Urano"],
+    correct: 1,
+    explanation: "Giove è il pianeta più grande del Sistema Solare."
+  },
+  {
+    question: "Quale pianeta è famoso per i suoi anelli?",
+    answers: ["Marte", "Venere", "Saturno", "Mercurio"],
+    correct: 2,
+    explanation: "Saturno è celebre per il suo spettacolare sistema di anelli."
+  },
+  {
+    question: "Qual è il pianeta conosciuto come Pianeta Rosso?",
+    answers: ["Marte", "Giove", "Urano", "Venere"],
+    correct: 0,
+    explanation: "Marte appare rossastro per la presenza di ossidi di ferro sulla sua superficie."
+  },
+  {
+    question: "Quale pianeta ruota quasi 'sdraiato' su un fianco?",
+    answers: ["Terra", "Urano", "Nettuno", "Mercurio"],
+    correct: 1,
+    explanation: "Urano ha un'inclinazione dell'asse di rotazione di circa 98 gradi."
+  },
+  {
+    question: "Qual è il pianeta più lontano dal Sole?",
+    answers: ["Saturno", "Urano", "Giove", "Nettuno"],
+    correct: 3,
+    explanation: "Nettuno è l'ottavo e più lontano pianeta dal Sole."
+  },
+  {
+    question: "Quale pianeta è l'unico del Sistema Solare conosciuto per ospitare vita?",
+    answers: ["Marte", "Venere", "Terra", "Giove"],
+    correct: 2,
+    explanation: "La Terra è l'unico pianeta sul quale conosciamo la presenza di vita."
+  },
+  {
+    question: "Come si chiama il satellite naturale della Terra?",
+    answers: ["Europa", "Titano", "Luna", "Io"],
+    correct: 2,
+    explanation: "La Luna è il satellite naturale della Terra."
+  },
+  {
+    question: "Quale pianeta presenta la Grande Macchia Rossa?",
+    answers: ["Nettuno", "Giove", "Saturno", "Marte"],
+    correct: 1,
+    explanation: "La Grande Macchia Rossa è una gigantesca tempesta nell'atmosfera di Giove."
+  }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let answered = false;
+
+function startQuiz() {
+  currentQuestion = 0;
+  score = 0;
+  answered = false;
+
+  document.getElementById("intro").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+
+  const q = questions[currentQuestion];
+
+  document.getElementById("question-number").textContent =
+    `Domanda ${currentQuestion + 1} di ${questions.length}`;
+
+  document.getElementById("score-label").textContent =
+    `Punteggio: ${score}`;
+
+  document.getElementById("progress").style.width =
+    `${(currentQuestion / questions.length) * 100}%`;
+
+  document.getElementById("question").textContent = q.question;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("next-btn").classList.add("hidden");
+
+  const answersBox = document.getElementById("answers");
+  answersBox.innerHTML = "";
+
+  q.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    button.textContent = answer;
+    button.onclick = () => selectAnswer(index);
+    answersBox.appendChild(button);
+  });
+}
+
+function selectAnswer(index) {
+  if (answered) return;
+
+  answered = true;
+
+  const q = questions[currentQuestion];
+  const buttons = document.querySelectorAll(".answer");
+
+  buttons.forEach((button, i) => {
+    button.disabled = true;
+
+    if (i === q.correct) {
+      button.classList.add("correct");
+    } else if (i === index) {
+      button.classList.add("wrong");
+    }
+  });
+
+  if (index === q.correct) {
+    score++;
+    document.getElementById("feedback").textContent =
+      "✓ Risposta corretta! " + q.explanation;
+  } else {
+    document.getElementById("feedback").textContent =
+      "✗ Risposta errata. " + q.explanation;
+  }
+
+  document.getElementById("score-label").textContent =
+    `Punteggio: ${score}`;
+
+  const nextButton = document.getElementById("next-btn");
+  nextButton.textContent =
+    currentQuestion === questions.length - 1
+      ? "VEDI IL RISULTATO"
+      : "PROSSIMA DOMANDA →";
+
+  nextButton.classList.remove("hidden");
+}
+
+function nextQuestion() {
+  if (!answered) return;
+
+  currentQuestion++;
+
+  if (currentQuestion < questions.length) {
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  document.getElementById("progress").style.width = "100%";
+  document.getElementById("final-score").textContent =
+    `${score}/10`;
+
+  let title;
+  let message;
+
+  if (score === 10) {
+    title = "Missione perfetta! 🌟";
+    message = "Eccezionale! Conosci il Sistema Solare alla perfezione.";
+  } else if (score >= 8) {
+    title = "Grande esploratore! 🚀";
+    message = "Ottimo risultato! Hai dimostrato di conoscere molto bene lo spazio.";
+  } else if (score >= 6) {
+    title = "Missione riuscita! 🪐";
+    message = "Bravo! Hai buone conoscenze del Sistema Solare. Continua a esplorare!";
+  } else if (score >= 4) {
+    title = "In viaggio nello spazio! 🌍";
+    message = "Non male! C'è ancora qualcosa da imparare sui pianeti.";
+  } else {
+    title = "Nuova missione da affrontare! ✨";
+    message = "Non arrenderti! Esplora COSMOS e riprova il quiz.";
+  }
+
+  document.getElementById("result-title").textContent = title;
+  document.getElementById("result-message").textContent = message;
+}
+</script>
+</body>
+</html>
